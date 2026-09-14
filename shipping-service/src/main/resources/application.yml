@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: shipping-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:5432/shippingdb
+    username: ${DB_USER:ordermesh}
+    password: ${DB_PASS:ordermesh}
+  jpa:
+    hibernate:
+      ddl-auto: update
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: shipping-consumer-group
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    listener:
+      ack-mode: MANUAL_IMMEDIATE
+server:
+  port: 8085

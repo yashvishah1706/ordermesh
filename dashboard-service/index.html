@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>OrderMesh — Control Center</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0f1117;
+  --surface:#161b26;
+  --card:#1a2030;
+  --card2:#1e2438;
+  --border:#232a3b;
+  --border2:#2a3348;
+  --text:#e2e8f0;
+  --muted:#64748b;
+  --dim:#374151;
+  --green:#22c55e;
+  --green-dim:#16a34a;
+  --green-bg:rgba(34,197,94,0.08);
+  --green-glow:rgba(34,197,94,0.15);
+  --blue:#3b82f6;
+  --blue-bg:rgba(59,130,246,0.12);
+  --amber:#f59e0b;
+  --amber-bg:rgba(245,158,11,0.1);
+  --red:#ef4444;
+  --red-bg:rgba(239,68,68,0.1);
+  --purple:#a855f7;
+  --purple-bg:rgba(168,85,247,0.1);
+  --mono:'JetBrains Mono',monospace;
+  --sans:'Inter',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.5;min-height:100vh;}
+
+/* SHELL */
+.shell{display:flex;min-height:100vh;}
+
+/* SIDEBAR */
+.sidebar{
+  width:260px;flex-shrink:0;
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:fixed;top:0;left:0;bottom:0;
+  padding:0;
+}
+.sidebar-top{padding:20px 16px 16px;}
+.logo-row{display:flex;align-items:center;gap:10px;margin-bottom:20px;}
+.logo-icon{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,#3b82f6,#8b5cf6);
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;font-weight:700;color:white;flex-shrink:0;
+}
+.logo-name{font-size:16px;font-weight:700;letter-spacing:-0.3px;}
+.logo-sub{font-size:11px;color:var(--muted);margin-top:1px;}
+
+.nav-section-label{
+  padding:6px 16px 4px;
+  font-size:10px;color:var(--muted);
+  letter-spacing:0.06em;font-weight:500;
+  text-transform:lowercase;
+}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 16px;margin:1px 8px;
+  border-radius:8px;cursor:pointer;
+  color:var(--muted);font-size:13px;font-weight:500;
+  transition:all 0.15s;user-select:none;
+}
+.nav-item:hover{color:var(--text);background:var(--card);}
+.nav-item.active{color:var(--text);background:linear-gradient(135deg,rgba(59,130,246,0.15),rgba(139,92,246,0.1));border:1px solid rgba(59,130,246,0.2);}
+.nav-item svg{width:16px;height:16px;flex-shrink:0;}
+.nav-ext{display:flex;align-items:center;justify-content:space-between;}
+.nav-ext svg.ext{width:12px;height:12px;opacity:0.4;}
+
+.sidebar-footer{
+  margin-top:auto;
+  padding:14px 16px;
+  border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;
+}
+.footer-icon{
+  width:34px;height:34px;border-radius:50%;
+  background:var(--green-bg);border:1px solid rgba(34,197,94,0.2);
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.footer-label{font-size:12px;font-weight:600;}
+.footer-sub{font-size:10px;color:var(--muted);}
+.bars{display:flex;align-items:flex-end;gap:2px;height:16px;}
+.bar{width:3px;border-radius:2px;background:var(--green);}
+
+/* MAIN */
+.main{margin-left:260px;flex:1;padding:28px 32px;min-height:100vh;}
+
+/* PIPELINE */
+.pipeline-wrap{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:20px 24px;
+  margin-bottom:24px;
+}
+.pipeline-label{
+  font-size:10px;color:var(--muted);
+  letter-spacing:0.1em;font-weight:600;
+  margin-bottom:16px;
+  text-transform:uppercase;
+}
+.pipeline{display:flex;align-items:center;gap:0;}
+.pipe-node{
+  flex:1;
+  background:var(--card2);
+  border:1px solid var(--border2);
+  border-radius:12px;
+  padding:16px 12px;
+  text-align:center;
+  position:relative;
+  transition:all 0.2s;
+}
+.pipe-node.active{
+  border-color:rgba(34,197,94,0.4);
+  background:linear-gradient(135deg,rgba(34,197,94,0.06),rgba(34,197,94,0.02));
+  box-shadow:0 0 20px rgba(34,197,94,0.08);
+}
+.pipe-node.highlighted{
+  border-color:var(--green);
+  background:linear-gradient(135deg,rgba(34,197,94,0.12),rgba(34,197,94,0.04));
+  box-shadow:0 0 24px rgba(34,197,94,0.15);
+}
+.pipe-dot{
+  position:absolute;top:10px;right:10px;
+  width:7px;height:7px;border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 6px var(--green);
+}
+.pipe-dot.red{background:var(--red);box-shadow:0 0 6px var(--red);}
+.pipe-icon{font-size:22px;margin-bottom:6px;}
+.pipe-name{font-size:13px;font-weight:600;margin-bottom:4px;}
+.pipe-sub{font-size:10px;color:var(--muted);line-height:1.4;}
+.pipe-arrow{
+  flex-shrink:0;padding:0 4px;
+  display:flex;align-items:center;
+}
+.pipe-arrow svg{width:28px;height:20px;}
+
+/* TWO COL */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px;}
+
+/* PANEL */
+.panel{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.panel-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 20px;border-bottom:1px solid var(--border);
+}
+.panel-title{font-size:16px;font-weight:700;}
+.panel-tag{
+  background:var(--card2);border:1px solid var(--border2);
+  border-radius:6px;padding:3px 10px;
+  font-size:12px;color:var(--muted);font-family:var(--mono);
+}
+.panel-body{padding:0;}
+
+/* TOPIC TABLE */
+.table-header{
+  display:grid;grid-template-columns:1fr 90px 90px;
+  padding:10px 20px;border-bottom:1px solid var(--border);
+  font-size:11px;color:var(--muted);font-weight:500;
+}
+.topic-row{
+  display:grid;grid-template-columns:1fr 90px 90px;
+  align-items:center;padding:12px 20px;
+  border-bottom:1px solid var(--border);
+  transition:background 0.1s;
+}
+.topic-row:last-child{border-bottom:none;}
+.topic-row:hover{background:var(--card2);}
+.topic-name{font-family:var(--mono);font-size:12px;color:var(--text);}
+.topic-pill{
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:3px 10px;border-radius:20px;
+  font-size:11px;font-family:var(--mono);font-weight:500;
+}
+.pill-green{background:var(--green-bg);color:var(--green);border:1px solid rgba(34,197,94,0.2);}
+.pill-gray{background:var(--card2);color:var(--muted);border:1px solid var(--border2);}
+.topic-part{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right;}
+
+/* CONSUMER TABLE */
+.consumer-row{
+  display:grid;grid-template-columns:1fr 80px 80px;
+  align-items:center;padding:12px 20px;
+  border-bottom:1px solid var(--border);
+}
+.consumer-row:last-child{border-bottom:none;}
+.consumer-row:hover{background:var(--card2);}
+.consumer-name{font-size:12px;color:var(--text);line-height:1.4;}
+.consumer-name span{display:block;font-size:10px;color:var(--muted);}
+.status-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 10px;border-radius:20px;
+  font-size:11px;font-weight:500;
+  background:var(--green-bg);color:var(--green);
+  border:1px solid rgba(34,197,94,0.2);
+}
+.status-dot{width:5px;height:5px;border-radius:50%;background:currentColor;}
+.lag-cell{display:flex;align-items:center;gap:6px;justify-content:flex-end;}
+.lag-val{font-family:var(--mono);font-size:12px;}
+.sparkline svg{overflow:visible;}
+
+/* STATS UNDER PIPELINE */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.stat-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:18px 20px;
+}
+.stat-label{font-size:11px;color:var(--muted);margin-bottom:8px;font-family:var(--mono);}
+.stat-val{font-size:26px;font-weight:700;font-family:var(--mono);letter-spacing:-1px;}
+.stat-val.green{color:var(--green);}
+.stat-val.blue{color:var(--blue);}
+.stat-val.amber{color:var(--amber);}
+.stat-val.purple{color:var(--purple);}
+.stat-sub{font-size:10px;color:var(--muted);margin-top:4px;}
+
+/* CREATE PAGE */
+.create-wrap{max-width:900px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:20px;}
+.form-group{display:flex;flex-direction:column;gap:6px;}
+.form-group.full{grid-column:1/-1;}
+.form-label{font-size:11px;color:var(--muted);font-family:var(--mono);}
+.form-input{
+  background:var(--card2);border:1px solid var(--border2);
+  border-radius:8px;padding:10px 14px;
+  color:var(--text);font-family:var(--mono);font-size:13px;
+  outline:none;transition:border-color 0.15s;width:100%;
+}
+.form-input:focus{border-color:var(--blue);}
+.form-input::placeholder{color:var(--dim);}
+.btn{
+  padding:10px 20px;border-radius:8px;
+  font-size:13px;font-weight:600;cursor:pointer;
+  border:none;transition:all 0.15s;font-family:var(--sans);
+}
+.btn-primary{background:var(--blue);color:white;}
+.btn-primary:hover{background:#60a5fa;}
+.btn-primary:disabled{opacity:0.4;cursor:not-allowed;}
+.btn-ghost{background:var(--card2);color:var(--text);border:1px solid var(--border2);}
+.btn-ghost:hover{border-color:var(--border);background:var(--card);}
+.btn-sm{padding:5px 12px;font-size:11px;}
+.btn-confirm{background:var(--green-bg);color:var(--green);border:1px solid rgba(34,197,94,0.3);}
+.btn-danger{background:var(--red-bg);color:var(--red);border:1px solid rgba(239,68,68,0.3);}
+
+/* ORDER FEED */
+.feed-header{
+  display:grid;grid-template-columns:160px 100px 90px 90px 120px 110px;
+  gap:8px;padding:10px 20px;border-bottom:1px solid var(--border);
+  font-size:10px;color:var(--muted);font-weight:500;letter-spacing:0.04em;
+}
+.feed-row{
+  display:grid;grid-template-columns:160px 100px 90px 90px 120px 110px;
+  gap:8px;align-items:center;
+  padding:11px 20px;border-bottom:1px solid var(--border);
+  font-size:12px;transition:background 0.1s;
+  animation:rowIn 0.25s ease;
+}
+.feed-row:last-child{border-bottom:none;}
+.feed-row:hover{background:var(--card2);}
+@keyframes rowIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}
+.feed-id{font-family:var(--mono);font-size:10px;color:var(--muted);}
+.feed-actions{display:flex;gap:6px;}
+.order-badge{
+  display:inline-block;padding:2px 8px;border-radius:4px;
+  font-size:10px;font-family:var(--mono);font-weight:500;
+}
+.ob-pending{background:var(--amber-bg);color:var(--amber);}
+.ob-confirmed{background:var(--green-bg);color:var(--green);}
+.ob-cancelled{background:var(--red-bg);color:var(--red);}
+
+/* TOAST */
+.toast-wrap{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:8px;z-index:999;}
+.toast{
+  background:var(--card2);border:1px solid var(--border2);
+  border-radius:10px;padding:12px 16px;max-width:280px;
+  animation:toastIn 0.25s ease;box-shadow:0 8px 30px rgba(0,0,0,0.5);
+  font-size:12px;
+}
+@keyframes toastIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.toast.success{border-left:3px solid var(--green);}
+.toast.error{border-left:3px solid var(--red);}
+.toast-title{font-weight:600;margin-bottom:2px;}
+.toast-body{color:var(--muted);font-family:var(--mono);font-size:10px;}
+
+.empty{padding:40px;text-align:center;color:var(--muted);font-size:13px;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useCallback} = React;
+const API='http://localhost:8081/api/orders';
+const ANALYTICS='http://localhost:8086/api/analytics/metrics';
+const PRODUCTS=['PROD-001','PROD-002','PROD-010','PROD-042','PROD-099','PROD-200'];
+const CUSTOMERS=['CUST-001','CUST-042','CUST-100','CUST-200','CUST-500','CUST-999'];
+
+function fmt(n){
+  if(!n)return'0';
+  if(n>=1000000)return(n/1000000).toFixed(1)+'M';
+  if(n>=1000)return(n/1000).toFixed(1)+'K';
+  return String(n);
+}
+
+// Wavy sparkline SVG
+function Sparkline({color='#22c55e'}){
+  const pts='0,12 8,8 16,10 24,6 32,9 40,5 48,8 56,4';
+  return(
+    <svg width="56" height="16" viewBox="0 0 56 16">
+      <polyline points={pts} fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
+// Arrow between pipeline nodes
+function PipeArrow(){
+  return(
+    <div className="pipe-arrow">
+      <svg viewBox="0 0 28 20" fill="none">
+        <path d="M2 10 Q14 4 26 10" stroke="#22c55e" strokeWidth="1.5" strokeDasharray="3 2" strokeLinecap="round" opacity="0.6"/>
+        <path d="M22 7 L26 10 L22 13" stroke="#22c55e" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.6"/>
+      </svg>
+    </div>
+  );
+}
+
+function statusBadge(s){
+  const map={PENDING:'ob-pending',CONFIRMED:'ob-confirmed',CANCELLED:'ob-cancelled'};
+  return <span className={`order-badge ${map[s]||'ob-pending'}`}>{s}</span>;
+}
+
+function Toasts({toasts}){
+  return(
+    <div className="toast-wrap">
+      {toasts.map(t=>(
+        <div key={t.id} className={`toast ${t.type}`}>
+          <div className="toast-title">{t.title}</div>
+          <div className="toast-body">{t.body}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+function Dashboard({orders,metrics}){
+  const confirmed=orders.filter(o=>o.status==='CONFIRMED').length;
+  const total=orders.length;
+
+  const pipeNodes=[
+    {name:'Order Service', icon:'🛒', sub:'REST →\noutbox',       active:true, dot:'green', highlighted:false},
+    {name:'Payment API',   icon:'💳', sub:'consumer\ngroup',      active:true, dot:'red',   highlighted:false},
+    {name:'Inventory',     icon:'📦', sub:'stock\nreserved',      active:true, dot:'green', highlighted:false},
+    {name:'Shipping',      icon:'🚚', sub:'fulfillment',          active:true, dot:'red',   highlighted:false},
+    {name:'Notification',  icon:'🔔', sub:'4 fan-out\ngroups',    active:true, dot:'red',   highlighted:false},
+    {name:'Analytics',     icon:'📊', sub:'audit\nsink',          active:true, dot:'green', highlighted:true},
+  ];
+
+  const topicData=[
+    {name:'order.created',    msgs:Math.max(total,1),      part:'p:1', has:true},
+    {name:'payment.events',   msgs:Math.max(confirmed,1),  part:'p:1', has:true},
+    {name:'inventory.events', msgs:Math.max(confirmed-1,1),part:'p:1', has:true},
+    {name:'shipping.events',  msgs:Math.max(confirmed-2,1),part:'p:1', has:true},
+    {name:'payment.events.dlq',msgs:0,                     part:'p',   has:false},
+  ];
+
+  const groups=[
+    'payment-consumer-group','inventory-consumer-group',
+    'shipping-consumer-group','notification-order-group','notification-payment-group',
+  ];
+
+  return(
+    <div>
+      {/* Pipeline */}
+      <div className="pipeline-wrap">
+        <div className="pipeline-label">system health pipeline</div>
+        <div className="pipeline">
+          {pipeNodes.map((n,i)=>(
+            <React.Fragment key={n.name}>
+              {i>0 && <PipeArrow/>}
+              <div className={`pipe-node ${n.active?'active':''} ${n.highlighted?'highlighted':''}`}>
+                <div className={`pipe-dot ${n.dot}`}/>
+                <div className="pipe-name">{n.name}</div>
+                <div className="pipe-icon">{n.icon}</div>
+                <div className="pipe-sub" style={{whiteSpace:'pre-line'}}>{n.sub}</div>
+              </div>
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div className="stats-row">
+        <div className="stat-card">
+          <div className="stat-label">total orders</div>
+          <div className="stat-val green">{fmt(total+(metrics.orderEvents||0))}</div>
+          <div className="stat-sub">session + historical</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">kafka events</div>
+          <div className="stat-val blue">{fmt(metrics.totalEvents||0)}</div>
+          <div className="stat-sub">across all topics</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">confirmed</div>
+          <div className="stat-val amber">{confirmed}</div>
+          <div className="stat-sub">this session</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">audit log</div>
+          <div className="stat-val purple">{fmt(metrics.auditLogSize||0)}</div>
+          <div className="stat-sub">events persisted</div>
+        </div>
+      </div>
+
+      {/* Topics + Consumer Groups */}
+      <div className="two-col">
+        <div className="panel">
+          <div className="panel-header">
+            <div className="panel-title">Kafka Topics</div>
+            <div className="panel-tag">38 total</div>
+          </div>
+          <div className="panel-body">
+            <div className="table-header">
+              <span>Topic Name</span><span>Messages</span><span>Partitions</span>
+            </div>
+            {topicData.map(t=>(
+              <div className="topic-row" key={t.name}>
+                <div className="topic-name">{t.name}</div>
+                <div><span className={`topic-pill ${t.has?'pill-green':'pill-gray'}`}>{t.msgs} msg</span></div>
+                <div className="topic-part">{t.part}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="panel">
+          <div className="panel-header">
+            <div className="panel-title">Consumer Groups</div>
+            <div className="panel-tag">4 active</div>
+          </div>
+          <div className="panel-body">
+            <div className="table-header">
+              <span>Group Name</span><span>Status</span><span style={{textAlign:'right'}}>Lag</span>
+            </div>
+            {groups.map(g=>{
+              const parts=g.replace('-group','').split('-consumer');
+              const name=parts[0].split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join('-');
+              return(
+                <div className="consumer-row" key={g}>
+                  <div className="consumer-name">
+                    {g.includes('notification') ? g.replace('-group','') : name+'-consumer'}
+                    <span>...</span>
+                  </div>
+                  <div><span className="status-badge"><span className="status-dot"/>active</span></div>
+                  <div className="lag-cell">
+                    <span className="lag-val">0</span>
+                    <Sparkline/>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── CREATE ORDER ──────────────────────────────────────────────────────────────
+function CreateOrder({onCreated,addToast}){
+  const [form,setForm]=useState({customerId:'',productId:'',quantity:'1',totalAmount:''});
+  const [loading,setLoading]=useState(false);
+  const set=k=>e=>setForm(f=>({...f,[k]:e.target.value}));
+
+  const random=()=>{
+    const qty=Math.floor(Math.random()*5)+1;
+    const price=(Math.random()*200+10).toFixed(2);
+    setForm({
+      customerId:CUSTOMERS[Math.floor(Math.random()*CUSTOMERS.length)],
+      productId:PRODUCTS[Math.floor(Math.random()*PRODUCTS.length)],
+      quantity:String(qty),
+      totalAmount:String((qty*parseFloat(price)).toFixed(2)),
+    });
+  };
+
+  const submit=async()=>{
+    if(!form.customerId||!form.productId||!form.totalAmount){
+      addToast('error','Missing fields','Fill in all fields before submitting');return;
+    }
+    setLoading(true);
+    try{
+      const res=await fetch(API,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({customerId:form.customerId,productId:form.productId,quantity:parseInt(form.quantity),totalAmount:form.totalAmount})
+      });
+      const order=await res.json();
+      onCreated(order);
+      addToast('success','Order created',order.id.substring(0,20)+'…');
+      setForm({customerId:'',productId:'',quantity:'1',totalAmount:''});
+    }catch(e){addToast('error','Failed','Could not reach order-service');}
+    setLoading(false);
+  };
+
+  return(
+    <div className="create-wrap">
+      <div style={{marginBottom:24}}>
+        <div style={{fontSize:22,fontWeight:700,letterSpacing:'-0.5px',marginBottom:4}}>Create order</div>
+        <div style={{color:'var(--muted)',fontSize:13}}>Submit a new order into the event pipeline</div>
+      </div>
+      <div className="two-col">
+        <div className="panel">
+          <div className="panel-header">
+            <div className="panel-title" style={{fontSize:14}}>Order details</div>
+            <button className="btn btn-ghost btn-sm" onClick={random}>Randomize</button>
+          </div>
+          <div className="form-grid">
+            <div className="form-group">
+              <label className="form-label">customer ID</label>
+              <input className="form-input" placeholder="CUST-001" value={form.customerId} onChange={set('customerId')}/>
+            </div>
+            <div className="form-group">
+              <label className="form-label">product ID</label>
+              <input className="form-input" placeholder="PROD-042" value={form.productId} onChange={set('productId')}/>
+            </div>
+            <div className="form-group">
+              <label className="form-label">quantity</label>
+              <input className="form-input" type="number" min="1" value={form.quantity} onChange={set('quantity')}/>
+            </div>
+            <div className="form-group">
+              <label className="form-label">total amount ($)</label>
+              <input className="form-input" placeholder="149.97" value={form.totalAmount} onChange={set('totalAmount')}/>
+            </div>
+            <div className="form-group full">
+              <button className="btn btn-primary" onClick={submit} disabled={loading}>
+                {loading?'Submitting…':'Place order →'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="panel">
+          <div className="panel-header"><div className="panel-title" style={{fontSize:14}}>What happens next</div></div>
+          <div style={{padding:'16px 20px'}}>
+            {[
+              {n:'1',label:'Order Service',desc:'Writes order + outbox entry in one DB transaction',c:'blue'},
+              {n:'2',label:'Outbox poller',desc:'Publishes ORDER_CREATED to Kafka (acks=all)',c:'green'},
+              {n:'3',label:'Payment Service',desc:'Idempotent consumer processes charge',c:'amber'},
+              {n:'4',label:'Inventory Service',desc:'Reserves stock, emits INVENTORY_RESERVED',c:'purple'},
+              {n:'5',label:'Shipping Service',desc:'Creates shipment, emits ORDER_SHIPPED',c:'blue'},
+              {n:'6',label:'Notification + Analytics',desc:'Fan-out alerts + audit log persisted',c:'green'},
+            ].map(s=>(
+              <div key={s.n} style={{display:'flex',gap:12,marginBottom:14,alignItems:'flex-start'}}>
+                <div style={{
+                  width:22,height:22,borderRadius:6,flexShrink:0,
+                  background:`var(--${s.c}-bg)`,color:`var(--${s.c})`,
+                  fontSize:11,fontFamily:'var(--mono)',fontWeight:600,
+                  display:'flex',alignItems:'center',justifyContent:'center',
+                  border:`1px solid var(--${s.c}-bg)`,
+                }}>{s.n}</div>
+                <div>
+                  <div style={{fontSize:12,fontWeight:600,marginBottom:2}}>{s.label}</div>
+                  <div style={{fontSize:11,color:'var(--muted)'}}>{s.desc}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── ORDER FEED ────────────────────────────────────────────────────────────────
+function OrderFeed({orders,onConfirm,onCancel}){
+  return(
+    <div>
+      <div style={{marginBottom:24}}>
+        <div style={{fontSize:22,fontWeight:700,letterSpacing:'-0.5px',marginBottom:4}}>Order feed</div>
+        <div style={{color:'var(--muted)',fontSize:13}}>{orders.length} orders this session</div>
+      </div>
+      <div className="panel">
+        <div className="panel-header">
+          <div className="panel-title" style={{fontSize:14}}>Live orders</div>
+          <div className="panel-tag">{orders.filter(o=>o.status==='PENDING').length} pending</div>
+        </div>
+        <div className="panel-body">
+          <div className="feed-header">
+            <span>ORDER ID</span><span>CUSTOMER</span><span>PRODUCT</span>
+            <span>AMOUNT</span><span>STATUS</span><span>ACTIONS</span>
+          </div>
+          {orders.length===0 && <div className="empty">No orders yet — create one from the sidebar.</div>}
+          {[...orders].reverse().map(o=>(
+            <div className="feed-row" key={o.id}>
+              <div className="feed-id">{o.id.substring(0,18)}…</div>
+              <div style={{fontSize:11,fontFamily:'var(--mono)'}}>{o.customerId}</div>
+              <div style={{fontSize:11,fontFamily:'var(--mono)'}}>{o.productId}</div>
+              <div style={{fontSize:12,fontFamily:'var(--mono)',color:'var(--amber)'}}>
+                ${parseFloat(o.totalAmount).toFixed(2)}
+              </div>
+              <div>{statusBadge(o.status)}</div>
+              <div className="feed-actions">
+                {o.status==='PENDING'&&<>
+                  <button className="btn btn-confirm btn-sm" onClick={()=>onConfirm(o.id)}>✓</button>
+                  <button className="btn btn-danger btn-sm" onClick={()=>onCancel(o.id)}>✕</button>
+                </>}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── APP ───────────────────────────────────────────────────────────────────────
+function App(){
+  const [page,setPage]=useState('dashboard');
+  const [orders,setOrders]=useState([]);
+  const [metrics,setMetrics]=useState({});
+  const [toasts,setToasts]=useState([]);
+
+  const addToast=useCallback((type,title,body)=>{
+    const id=Date.now();
+    setToasts(t=>[...t,{id,type,title,body}]);
+    setTimeout(()=>setToasts(t=>t.filter(x=>x.id!==id)),3500);
+  },[]);
+
+  useEffect(()=>{
+    const poll=async()=>{try{const r=await fetch(ANALYTICS);setMetrics(await r.json());}catch{}};
+    poll();const t=setInterval(poll,3000);return()=>clearInterval(t);
+  },[]);
+
+  const onCreated=o=>setOrders(os=>[...os,o]);
+
+  const onConfirm=async id=>{
+    try{
+      const r=await fetch(`${API}/${id}/confirm`,{method:'PUT'});
+      const u=await r.json();
+      setOrders(os=>os.map(o=>o.id===id?u:o));
+      addToast('success','Order confirmed',id.substring(0,18)+'…');
+    }catch{addToast('error','Failed','Could not confirm order');}
+  };
+
+  const onCancel=async id=>{
+    try{
+      const r=await fetch(`${API}/${id}/cancel`,{method:'PUT'});
+      const u=await r.json();
+      setOrders(os=>os.map(o=>o.id===id?u:o));
+      addToast('success','Order cancelled',id.substring(0,18)+'…');
+    }catch{addToast('error','Failed','Could not cancel order');}
+  };
+
+  const nav=[
+    {id:'dashboard',label:'Dashboard',icon:<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>},
+    {id:'create',label:'Create order',icon:<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="6" cy="6" r="4"/><path d="M10 10 L15 15"/><path d="M6 4v4M4 6h4"/></svg>},
+    {id:'feed',label:'Order feed',icon:<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="1" y="1" width="14" height="14" rx="2"/><path d="M4 5h8M4 8h8M4 11h5"/></svg>},
+  ];
+
+  return(
+    <div className="shell">
+      <div className="sidebar">
+        <div className="sidebar-top">
+          <div className="logo-row">
+            <div className="logo-icon">O</div>
+            <div>
+              <div className="logo-name">OrderMesh</div>
+              <div className="logo-sub">control center</div>
+            </div>
+          </div>
+          <div className="nav-section-label">navigation</div>
+          {nav.map(n=>(
+            <div key={n.id} className={`nav-item ${page===n.id?'active':''}`} onClick={()=>setPage(n.id)}>
+              {n.icon}{n.label}
+            </div>
+          ))}
+          <div className="nav-section-label" style={{marginTop:8}}>external</div>
+          <div className="nav-item nav-ext" onClick={()=>window.open('http://localhost:8080','_blank')}>
+            <div style={{display:'flex',alignItems:'center',gap:10}}>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" width="16" height="16"><circle cx="8" cy="8" r="6"/><path d="M8 2v12M2 8h12"/></svg>
+              Kafka UI
+            </div>
+            <svg className="ext" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M5 2H2a1 1 0 00-1 1v7a1 1 0 001 1h7a1 1 0 001-1V7M8 1h3m0 0v3m0-3L5 7"/></svg>
+          </div>
+        </div>
+
+        <div className="sidebar-footer">
+          <div className="footer-icon">
+            <div className="bars">
+              {[8,12,6,14,10,16,8].map((h,i)=>(
+                <div key={i} className="bar" style={{height:h}}/>
+              ))}
+            </div>
+          </div>
+          <div>
+            <div className="footer-label">Connected</div>
+            <div className="footer-sub">(via OrderMesh Controller)</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="main">
+        {page==='dashboard'&&<Dashboard orders={orders} metrics={metrics}/>}
+        {page==='create'&&<CreateOrder onCreated={onCreated} addToast={addToast}/>}
+        {page==='feed'&&<OrderFeed orders={orders} onConfirm={onConfirm} onCancel={onCancel}/>}
+      </div>
+
+      <Toasts toasts={toasts}/>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
