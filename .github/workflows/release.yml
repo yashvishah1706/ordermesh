@@ -21,7 +21,10 @@ jobs:
       - uses: actions/setup-go@v5
         with: { go-version: '1.22' }
       - run: ci/prepare.sh
-      - run: mvn -B -DskipTests package
+      - name: Build
+        run: |
+          set -o pipefail
+          mvn -B -DskipTests package | tee build.log || { grep "ERROR" build.log | head -8 | while read -r l; do echo "::error::$l"; done; exit 1; }
       - run: sudo -E env "PATH=$PATH" release/setup.sh && sudo -E env "PATH=$PATH" release/tests/releases.sh
       - name: Test
         run: |
