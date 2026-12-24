@@ -6,7 +6,7 @@ run=/run/ordermesh logs=/var/log/ordermesh
 pidfile=$run/$svc.pid
 mkdir -p "$run" "$logs"
 
-running() { [[ -f $pidfile ]] && kill -0 "$(cat "$pidfile")" 2>/dev/null && grep -qs '^State:[[:space:]]*[^ZX]' "/proc/$(cat "$pidfile")/status"; }
+running() { [[ -f $pidfile ]] && kill -0 "$(cat "$pidfile")" 2>/dev/null && grep -qs '^State:[[:space:]]*[^ZX[:space:]]' "/proc/$(cat "$pidfile")/status"; }
 
 start() {
   running && return 0

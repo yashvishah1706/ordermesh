@@ -41,6 +41,6 @@ fi
 echo "FAILED: $failed"
 perl "$here/triage.pl" "/var/log/ordermesh/$svc.log" || true
 echo "rolling back to $previous"
-restart && smoke || { echo "ROLLBACK FAILED"; exit 3; }
+apt_install "$previous" && restart && smoke || { echo "ROLLBACK FAILED"; exit 3; }
 echo "rolled back to $pkg $previous"
 exit 1
