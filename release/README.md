@@ -25,5 +25,6 @@ orderdb, paymentdb, inventorydb, shippingdb) and Kafka on localhost:9092. This i
 - Bad releases were written for these tests; all are the same application code with different settings or dependencies
 - ARM64 runs under the QEMU emulator only, and only the probe is a native binary (services are Java)
 - Salt was used for installation, not for upgrades or rollback
-- Jenkinsfile and the GitHub Actions workflow have not been run
+- CI: the GitHub Actions workflow passed (26 tests), and so did the Jenkinsfile, run in a temporary Jenkins on a GitHub
+  runner (`ci/run-jenkinsfile.sh`); there is no standing Jenkins server
 - The apt repository is local and unsigned
