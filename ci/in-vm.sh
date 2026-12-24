@@ -18,6 +18,8 @@ ssh "${opts[@]}" -p 2222 root@127.0.0.1 'cloud-init status --wait >/dev/null || 
 tar -C "$PWD" --exclude=.git -cz . | ssh "${opts[@]}" -p 2222 root@127.0.0.1 'tar -C /src -xz'
 ssh "${opts[@]}" -p 2222 -R 5432:localhost:5432 -R 9092:localhost:9092 -o ExitOnForwardFailure=yes root@127.0.0.1 '
   set -e
+  # ssh stays open while anything still uses a tunnel, so stop the services however this ends
+  trap "for s in order payment inventory shipping; do ordermeshctl stop \$s 2>/dev/null || true; done" EXIT
   export DEBIAN_FRONTEND=noninteractive HOME=/root
   apt-get update -q >/dev/null
   apt-get install -y -q openjdk-21-jre-headless dpkg-dev golang-go qemu-user-static python3-pytest python3-venv python3-dev gcc postgresql-client >/dev/null

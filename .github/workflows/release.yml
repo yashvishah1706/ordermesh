@@ -3,6 +3,9 @@ on:
   pull_request:
   push: { branches: [main] }
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     strategy:
@@ -79,6 +82,7 @@ jobs:
           echo "::notice::$(grep -E ' passed|^machine=|^ran inside' run.log | tail -3 | tr '\n' ' ')"
   virtual-machine:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16
