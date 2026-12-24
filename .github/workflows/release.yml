@@ -20,8 +20,7 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: actions/setup-go@v5
         with: { go-version: '1.22' }
-      - run: for d in paymentdb inventorydb shippingdb; do PGPASSWORD=ordermesh createdb -h localhost -U ordermesh $d; done
-      - run: sudo apt-get update && sudo apt-get install -y openjdk-21-jre-headless dpkg-dev qemu-user-static && sudo pip install --break-system-packages salt pytest
+      - run: ci/prepare.sh
       - run: mvn -B -DskipTests package
       - run: sudo -E env "PATH=$PATH" release/setup.sh && sudo -E env "PATH=$PATH" release/tests/releases.sh
       - name: Test
@@ -46,8 +45,7 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: actions/setup-go@v5
         with: { go-version: '1.22' }
-      - run: for d in paymentdb inventorydb shippingdb; do PGPASSWORD=ordermesh createdb -h localhost -U ordermesh $d; done
-      - run: sudo apt-get update && sudo apt-get install -y openjdk-21-jre-headless dpkg-dev qemu-user-static && sudo pip install --break-system-packages salt pytest
+      - run: ci/prepare.sh
       - run: mvn -B -DskipTests package
       - name: Run the Jenkinsfile in Jenkins
         run: ci/run-jenkinsfile.sh
