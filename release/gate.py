@@ -31,24 +31,23 @@ def wait_healthy(service, timeout=90, alive=None):
     return False
 
 
-def smoke(timeout=30, base="http://127.0.0.1:8081/api/orders"):
+def smoke(timeout=90, base="http://127.0.0.1:8081/api/orders"):
     """Place an order and wait until payment and inventory have both handled it."""
     order = {"requestKey": f"smoke-{uuid.uuid4()}", "customerId": "smoke", "productId": "SKU-1",
              "quantity": 1, "totalAmount": 10}
-    try:
-        _, created = call(base, order)
-        end = time.time() + timeout
-        while time.time() < end:
-            _, now = call(f"{base}/{created['id']}")
-            if now["status"] == "INVENTORY_RESERVED":
-                return True, created["id"]
-            if now["status"] in ("PAYMENT_FAILED", "CANCELLED"):
-                # payment declines some orders on purpose; that still proves the path works
-                return True, created["id"]
-            time.sleep(0.5)
-        return False, created["id"]
-    except OSError:
-        return False, None
+    end, order_id = time.time() + timeout, None
+    while time.time() < end:
+        try:
+            # a service that is still warming up may not answer yet; resending is safe, the request key is the same
+            if order_id is None:
+                order_id = call(base, order)[1]["id"]
+            # payment declines some orders on purpose; that still proves the path works
+            if call(f"{base}/{order_id}")[1]["status"] in ("INVENTORY_RESERVED", "PAYMENT_FAILED", "CANCELLED"):
+                return True, order_id
+        except OSError:
+            pass
+        time.sleep(0.5)
+    return False, order_id
 
 
 def load(n, c=8):

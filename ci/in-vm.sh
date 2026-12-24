@@ -20,7 +20,7 @@ ssh "${opts[@]}" -p 2222 -R 5432:localhost:5432 -R 9092:localhost:9092 -o ExitOn
   set -e
   export DEBIAN_FRONTEND=noninteractive HOME=/root
   apt-get update -q >/dev/null
-  apt-get install -y -q openjdk-21-jre-headless dpkg-dev golang-go qemu-user-static python3-pytest python3-venv postgresql-client >/dev/null
+  apt-get install -y -q openjdk-21-jre-headless dpkg-dev golang-go qemu-user-static python3-pytest python3-venv python3-dev gcc postgresql-client >/dev/null
   python3 -m venv --system-site-packages /opt/salt && /opt/salt/bin/pip install -q salt && ln -s /opt/salt/bin/salt-call /usr/local/bin/salt-call
   /src/ci/release-tests.sh
   test "$(systemd-detect-virt)" = kvm && echo "ran inside a KVM virtual machine"'
