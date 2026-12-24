@@ -30,6 +30,12 @@ public class OrderService {
 
     @Transactional
     public Order createOrder(Order order) {
+        if (order.getRequestKey() != null) {
+            var existing = orderRepository.findByRequestKey(order.getRequestKey());
+            if (existing.isPresent()) return existing.get();
+        }
+        order.setId(null);
+        order.setStatus(null);
         Order saved = orderRepository.save(order);
         writeOutbox(saved, "ORDER_CREATED");
         log.info("Order {} created", saved.getId());
@@ -64,6 +70,35 @@ public class OrderService {
         Order saved = orderRepository.save(order);
         writeOutbox(saved, "ORDER_UPDATED");
         return saved;
+    }
+
+    public java.util.Optional<Order> find(UUID id) {
+        return orderRepository.findById(id);
+    }
+
+    public java.util.Optional<Order> findByRequestKey(String key) {
+        return orderRepository.findByRequestKey(key);
+    }
+
+    /**
+     * Moves an order on when payment or inventory reports back. Status only moves forward, so a
+     * late or repeated event changes nothing. No order.confirmed event is sent here, because the
+     * payment service charges on that topic.
+     */
+    @Transactional
+    public void advance(UUID orderId, Order.OrderStatus next) {
+        orderRepository.findById(orderId).ifPresent(order -> {
+            Order.OrderStatus now = order.getStatus();
+            boolean allowed = switch (next) {
+                case CONFIRMED, PAYMENT_FAILED -> now == Order.OrderStatus.PENDING;
+                case INVENTORY_RESERVED -> now == Order.OrderStatus.PENDING || now == Order.OrderStatus.CONFIRMED;
+                default -> false;
+            };
+            if (allowed) {
+                order.setStatus(next);
+                writeOutbox(orderRepository.save(order), "ORDER_UPDATED");
+            }
+        });
     }
 
     private void writeOutbox(Order order, String eventType) {

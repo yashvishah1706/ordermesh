@@ -1,0 +1,9 @@
+pipeline {
+  agent { label 'ordermesh-test' }   // a disposable Ubuntu host: see release/README.md
+  stages {
+    stage('Build')   { steps { sh 'mvn -B -DskipTests package' } }
+    stage('Unit')    { steps { sh 'cd release/probe && go test ./...' } }
+    stage('Install') { steps { sh 'sudo release/setup.sh && sudo release/tests/releases.sh' } }
+    stage('Test')    { steps { sh 'sudo python3 -m pytest release/tests' } }
+  }
+}

@@ -1,0 +1,13 @@
+body { font: 16px system-ui, sans-serif; margin: 0; color: #1a1a1a; background: #fafafa; }
+main { max-width: 1000px; margin: 0 auto; padding: 16px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.filters > * { min-width: 0; flex: 1 1 160px; }
+.layout { display: grid; grid-template-columns: 1fr 300px; gap: 24px; align-items: start; }
+.products { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.products li, section { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 12px; }
+h2 { font-size: 1rem; margin: 0 0 8px; }
+input, select, button { font: inherit; padding: 8px; }
+.line { display: flex; justify-content: space-between; margin-bottom: 6px; }
+form input { width: 100%; box-sizing: border-box; margin-bottom: 8px; }
+[role=alert] { color: #b00020; }
+@media (max-width: 700px) { .layout { grid-template-columns: minmax(0, 1fr); } }

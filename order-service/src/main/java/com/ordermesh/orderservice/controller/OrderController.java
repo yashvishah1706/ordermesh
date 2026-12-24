@@ -20,7 +20,19 @@ public class OrderController {
 
     @PostMapping
     public ResponseEntity<Order> createOrder(@RequestBody Order order) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(orderService.createOrder(order));
+        String key = order.getRequestKey();
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED).body(orderService.createOrder(order));
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // Two requests with one key arrived together; the database let only one in.
+            if (key == null) throw e;
+            return ResponseEntity.status(HttpStatus.CREATED).body(orderService.findByRequestKey(key).orElseThrow(() -> e));
+        }
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Order> getOrder(@PathVariable UUID id) {
+        return ResponseEntity.of(orderService.find(id));
     }
 
     @PutMapping("/{id}/confirm")

@@ -1,0 +1,12 @@
+insert into products(id,name,category,price,stock) values ('kb-01','Mechanical keyboard','Office',79.00,40) on conflict (id) do nothing;
+insert into products(id,name,category,price,stock) values ('ms-01','Wireless mouse','Office',29.50,60) on conflict (id) do nothing;
+insert into products(id,name,category,price,stock) values ('mn-01','27 inch monitor','Office',219.00,15) on conflict (id) do nothing;
+insert into products(id,name,category,price,stock) values ('hp-01','Noise cancelling headphones','Audio',149.00,25) on conflict (id) do nothing;
+insert into products(id,name,category,price,stock) values ('sp-01','Desk speaker','Audio',59.00,30) on conflict (id) do nothing;
+insert into products(id,name,category,price,stock) values ('wc-01','HD webcam','Office',49.00,35) on conflict (id) do nothing;
+insert into products(id,name,category,price,stock) values ('lp-01','LED desk lamp','Home',34.00,50) on conflict (id) do nothing;
+insert into products(id,name,category,price,stock) values ('bt-01','Insulated water bottle','Home',22.00,80) on conflict (id) do nothing;
+insert into products(id,name,category,price,stock) values ('bk-01','Laptop backpack','Travel',65.00,20) on conflict (id) do nothing;
+insert into products(id,name,category,price,stock) values ('ch-01','USB-C charger','Travel',25.00,100) on conflict (id) do nothing;
+insert into products(id,name,category,price,stock) values ('pw-01','Power bank','Travel',39.00,45) on conflict (id) do nothing;
+insert into products(id,name,category,price,stock) values ('mc-01','USB microphone','Audio',89.00,10) on conflict (id) do nothing;

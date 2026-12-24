@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Start, stop and check an OrderMesh service. Usage: ordermeshctl start|stop|restart|status SERVICE
+set -euo pipefail
+action=$1 svc=$2
+run=/run/ordermesh logs=/var/log/ordermesh
+pidfile=$run/$svc.pid
+mkdir -p "$run" "$logs"
+
+running() { [[ -f $pidfile ]] && kill -0 "$(cat "$pidfile")" 2>/dev/null && ! grep -q '^State:.*Z' "/proc/$(cat "$pidfile")/status"; }
+
+start() {
+  running && return 0
+  : > "$logs/$svc.log"
+  (
+    set -a
+    [[ -f /etc/ordermesh/common.env ]] && . /etc/ordermesh/common.env
+    . "/opt/ordermesh/$svc.env"
+    set +a
+    # shellcheck disable=SC2086
+    exec setsid env -u JAVA_TOOL_OPTIONS -u _JAVA_OPTIONS java ${JAVA_OPTS:-} -jar "/opt/ordermesh/$svc.jar"
+  ) >>"$logs/$svc.log" 2>&1 </dev/null &
+  echo $! > "$pidfile"
+}
+
+stop() {
+  running || { rm -f "$pidfile"; return 0; }
+  local pid; pid=$(cat "$pidfile")
+  kill "$pid"
+  for _ in $(seq 100); do running || break; sleep 0.2; done
+  running && kill -9 "$pid"
+  rm -f "$pidfile"
+}
+
+case $action in
+  start) start ;;
+  stop) stop ;;
+  restart) stop; start ;;
+  status) running && echo running || { echo stopped; exit 3; } ;;
+  *) echo "unknown action: $action" >&2; exit 2 ;;
+esac

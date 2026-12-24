@@ -12,6 +12,9 @@ public class Order {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+    /** Chosen by the caller. A repeat with the same key returns the first order. */
+    @Column(unique = true)
+    private String requestKey;
     private String customerId;
     private String productId;
     private Integer quantity;
@@ -40,6 +43,8 @@ public class Order {
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
+    public String getRequestKey() { return requestKey; }
+    public void setRequestKey(String requestKey) { this.requestKey = requestKey; }
     public String getCustomerId() { return customerId; }
     public void setCustomerId(String customerId) { this.customerId = customerId; }
     public String getProductId() { return productId; }

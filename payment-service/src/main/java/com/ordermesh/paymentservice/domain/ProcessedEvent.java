@@ -15,6 +15,7 @@ public class ProcessedEvent {
     private String eventId;
 
     private String topic;
+    @jakarta.persistence.Column(name = "kafka_offset")
     private Long offset;
     private Instant processedAt;
 
