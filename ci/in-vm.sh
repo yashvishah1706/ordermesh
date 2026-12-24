@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Boot a fresh Ubuntu virtual machine with KVM and run the release tests inside it.
-# PostgreSQL and Kafka stay on the runner and are reached through SSH tunnels.
+# PostgreSQL stays on the runner and is reached through an SSH tunnel; Kafka runs inside the VM
+# (through the tunnel, publishing every message took a round trip and the outbox fell behind).
 set -euo pipefail
 work=$(mktemp -d)
 curl -fsSL -o "$work/disk.img" https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img
@@ -16,13 +17,18 @@ opts=(-i "$work/key" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
 for _ in $(seq 60); do ssh "${opts[@]}" -p 2222 root@127.0.0.1 true 2>/dev/null && break; sleep 5; done
 ssh "${opts[@]}" -p 2222 root@127.0.0.1 'cloud-init status --wait >/dev/null || true; mkdir -p /src'
 tar -C "$PWD" --exclude=.git -cz . | ssh "${opts[@]}" -p 2222 root@127.0.0.1 'tar -C /src -xz'
-ssh "${opts[@]}" -p 2222 -R 5432:localhost:5432 -R 9092:localhost:9092 -o ExitOnForwardFailure=yes root@127.0.0.1 '
+ssh "${opts[@]}" -p 2222 -R 5432:localhost:5432 -o ExitOnForwardFailure=yes root@127.0.0.1 '
   set -e
   # ssh stays open while anything still uses a tunnel, so stop the services however this ends
-  trap "for s in order payment inventory shipping; do ordermeshctl stop \$s 2>/dev/null || true; done" EXIT
+  trap "for s in order payment inventory shipping; do ordermeshctl stop \$s 2>/dev/null || true; done; pkill -f kafka.Kafka || true" EXIT
   export DEBIAN_FRONTEND=noninteractive HOME=/root
   apt-get update -q >/dev/null
   apt-get install -y -q openjdk-21-jre-headless dpkg-dev golang-go qemu-user-static python3-pytest python3-venv python3-dev gcc postgresql-client >/dev/null
   python3 -m venv --system-site-packages /opt/salt && /opt/salt/bin/pip install -q salt && ln -s /opt/salt/bin/salt-call /usr/local/bin/salt-call
+  curl -fsSL https://archive.apache.org/dist/kafka/3.7.2/kafka_2.13-3.7.2.tgz | tar -C /opt -xz
+  k=/opt/kafka_2.13-3.7.2
+  $k/bin/kafka-storage.sh format -t "$($k/bin/kafka-storage.sh random-uuid)" -c $k/config/kraft/server.properties >/dev/null
+  setsid nohup $k/bin/kafka-server-start.sh $k/config/kraft/server.properties >/var/log/kafka.log 2>&1 < /dev/null &
+  for _ in $(seq 60); do (exec 3<>/dev/tcp/127.0.0.1/9092) 2>/dev/null && break; sleep 2; done
   /src/ci/release-tests.sh
   test "$(systemd-detect-virt)" = kvm && echo "ran inside a KVM virtual machine"'
