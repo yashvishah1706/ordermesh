@@ -25,10 +25,17 @@ jobs:
         with: {distribution: temurin, java-version: "17", cache: maven}
       - name: Databases
         run: for d in purchases purchases_reporting purchases_tax; do psql -h localhost -U postgres -c "CREATE DATABASE $d"; done
-      - name: Wait for Cassandra
-        run: for i in $(seq 1 60); do (echo > /dev/tcp/localhost/9042) 2>/dev/null && exit 0; sleep 3; done; exit 1
+      - name: Wait for Cassandra to answer queries
+        run: |
+          pip install -q cassandra-driver
+          for i in $(seq 1 60); do python3 -c "from cassandra.cluster import Cluster; Cluster(['127.0.0.1']).connect().execute('SELECT now() FROM system.local')" 2>/dev/null && exit 0; sleep 5; done; exit 1
       - name: Integration tests (PostgreSQL, Kafka, Cassandra)
         run: mvn -B -q -pl purchase-ledger-service -am test -Dtest=LedgerIT -Dsurefire.failIfNoSpecifiedTests=false
+      - name: Show why tests failed
+        if: failure()
+        run: |
+          for f in purchase-ledger-service/target/surefire-reports/*.txt; do echo "::error title=$(basename $f)::$(grep -E 'FAIL|Expect|but was|Exception|Caused' $f | head -6 | tr '\n' '|' | cut -c1-1500)"; done
+          grep -hE "APPLICATION FAILED|Caused by|ERROR" purchase-ledger-service/target/surefire-reports/*-output.txt purchase-ledger-service/target/surefire-reports/*.xml 2>/dev/null | grep -v sasl | head -8 | while read -r l; do echo "::error title=log::$(echo "$l" | cut -c1-900)"; done
       - name: Planted bugs
         working-directory: purchase-ledger-service
         run: python3 bench/mutants.py
