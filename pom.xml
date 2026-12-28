@@ -17,6 +17,7 @@
     <module>notification-service</module>
     <module>shipping-service</module>
     <module>analytics-service</module>
+    <module>purchase-ledger-service</module>
   </modules>
 
   <parent>

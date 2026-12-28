@@ -1,0 +1,28 @@
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration
+  kafka:
+    bootstrap-servers: ${KAFKA:localhost:9092}
+    producer:
+      acks: all
+      properties: {enable.idempotence: true, linger.ms: 5}
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+    listener:
+      ack-mode: record
+server:
+  port: ${PORT:8090}
+ledger:
+  url: ${LEDGER_URL:jdbc:postgresql://localhost:5432/purchases}
+  reporting-url: ${REPORTING_URL:jdbc:postgresql://localhost:5432/purchases_reporting}
+  tax-url: ${TAX_URL:jdbc:postgresql://localhost:5432/purchases_tax}
+  user: ${DB_USER:postgres}
+  password: ${DB_PASSWORD:}
+  cassandra: ${CASSANDRA:127.0.0.1:9042}
+  topic: ${TOPIC:purchases.recorded}
+management:
+  endpoints.web.exposure.include: health,prometheus
